@@ -1,0 +1,1158 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>BG remover — 100% Free AI Background Remover, Bulk Tool & Photo Editor</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <script src="https://cdn.jsdelivr.net/npm/jszip@3.10.1/dist/jszip.min.js"></script>
+  <style>
+    :root {
+      --bg: #f8fafc;
+      --surface: #ffffff;
+      --surface-alt: #f1f5f9;
+      --text: #0f172a;
+      --muted: #64748b;
+      --border: #e2e8f0;
+      --primary: #4f46e5;
+      --primary-hover: #4338ca;
+      --accent: #06b6d4;
+      --accent-hover: #0891b2;
+      --success: #10b981;
+      --radius: 16px;
+      --shadow: 0 10px 30px -10px rgba(15, 23, 42, 0.12);
+    }
+    * { box-sizing: border-box; }
+    html { scroll-behavior: smooth; }
+    body {
+      margin: 0;
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.55;
+    }
+    .hidden { display: none !important; }
+    .container { max-width: 1200px; margin: 0 auto; padding: 0 24px; }
+
+    /* Navbar */
+    .navbar {
+      position: sticky; top: 0; z-index: 50;
+      background: rgba(255, 255, 255, 0.92);
+      backdrop-filter: blur(12px);
+      border-bottom: 1px solid var(--border);
+    }
+    .nav-inner { display: flex; align-items: center; justify-content: space-between; height: 70px; gap: 16px; }
+    .brand { display: flex; align-items: center; gap: 10px; text-decoration: none; color: var(--text); font-size: 1.25rem; }
+    .brand-icon {
+      display: grid; place-items: center; width: 38px; height: 38px; border-radius: 10px;
+      background: linear-gradient(135deg, var(--primary), var(--accent)); color: #fff;
+    }
+    .nav-links { display: flex; gap: 24px; }
+    .nav-links a { text-decoration: none; color: var(--muted); font-weight: 500; font-size: 0.94rem; transition: color 0.15s; }
+    .nav-links a:hover { color: var(--primary); }
+    .nav-actions { display: flex; align-items: center; gap: 12px; }
+    .free-badge {
+      background: #ecfdf5; color: #047857; border: 1px solid #a7f3d0;
+      padding: 5px 12px; border-radius: 999px; font-size: 0.78rem; font-weight: 600;
+    }
+
+    /* Buttons */
+    .btn {
+      display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+      border: 1px solid transparent; border-radius: 10px; padding: 10px 18px;
+      font-weight: 600; font-size: 0.94rem; cursor: pointer; transition: all 0.15s ease; font-family: inherit;
+    }
+    .btn:disabled { opacity: 0.5; cursor: not-allowed; }
+    .btn-sm { padding: 7px 13px; font-size: 0.84rem; border-radius: 8px; }
+    .btn-lg { padding: 14px 28px; font-size: 1.02rem; }
+    .btn-block { width: 100%; }
+    .btn-primary {
+      background: linear-gradient(135deg, var(--primary), #6366f1); color: #fff;
+      box-shadow: 0 6px 18px -6px rgba(79, 70, 229, 0.55);
+    }
+    .btn-primary:hover:not(:disabled) { transform: translateY(-1px); background: var(--primary-hover); }
+    .btn-accent { background: linear-gradient(135deg, var(--accent), #0284c7); color: #fff; }
+    .btn-accent:hover:not(:disabled) { background: var(--accent-hover); }
+    .btn-outline { background: #fff; border-color: var(--border); color: var(--text); }
+    .btn-outline:hover:not(:disabled) { border-color: var(--primary); color: var(--primary); }
+
+    /* Hero */
+    .hero {
+      padding: 56px 0 72px;
+      background: radial-gradient(circle at 85% 15%, rgba(6, 182, 212, 0.12), transparent 45%),
+                  radial-gradient(circle at 15% 20%, rgba(79, 70, 229, 0.1), transparent 45%);
+    }
+    .hero-grid { display: grid; grid-template-columns: 1.08fr 0.92fr; gap: 44px; align-items: center; }
+    .pill {
+      display: inline-flex; align-items: center; gap: 8px; background: #eef2ff; color: var(--primary);
+      padding: 6px 14px; border-radius: 999px; font-size: 0.82rem; font-weight: 600; margin-bottom: 16px;
+    }
+    .pill-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--success); }
+    h1 { font-size: clamp(2.1rem, 3.6vw, 3.1rem); line-height: 1.12; margin: 0 0 16px; letter-spacing: -0.02em; }
+    .gradient-text {
+      background: linear-gradient(135deg, var(--primary), var(--accent));
+      -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+    }
+    .hero-sub { color: var(--muted); font-size: 1.05rem; margin: 0 0 28px; }
+
+    /* Upload Card */
+    .upload-card {
+      background: var(--surface); border: 2px dashed #cbd5e1; border-radius: var(--radius);
+      padding: 30px 24px; text-align: center; box-shadow: var(--shadow); transition: border-color 0.2s, background 0.2s;
+    }
+    .upload-card.dragover { border-color: var(--primary); background: #eef2ff; }
+    .upload-icon-wrap {
+      width: 56px; height: 56px; border-radius: 14px; background: #eef2ff; color: var(--primary);
+      display: grid; place-items: center; margin: 0 auto 14px;
+    }
+    .upload-hint { margin: 12px 0 16px; font-size: 0.88rem; color: var(--muted); }
+    kbd { background: var(--surface-alt); border: 1px solid var(--border); border-radius: 5px; padding: 2px 6px; font-size: 0.8rem; }
+    .upload-options-row {
+      display: flex; flex-wrap: wrap; justify-content: center; gap: 16px;
+      padding-top: 14px; border-top: 1px solid var(--border); font-size: 0.86rem; color: var(--muted);
+    }
+    .inline-select { display: inline-flex; align-items: center; gap: 8px; }
+    .inline-select select, .select-sm {
+      border: 1px solid var(--border); border-radius: 8px; padding: 5px 10px;
+      font-family: inherit; font-size: 0.85rem; background: #fff; color: var(--text);
+    }
+    .inline-check { display: inline-flex; align-items: center; gap: 6px; cursor: pointer; }
+
+    /* Samples */
+    .samples-bar { display: flex; align-items: center; gap: 14px; margin-top: 20px; flex-wrap: wrap; }
+    .samples-label { font-size: 0.88rem; color: var(--muted); font-weight: 500; }
+    .samples-list { display: flex; gap: 10px; }
+    .sample-thumb {
+      width: 56px; height: 48px; padding: 0; border: 2px solid var(--border); border-radius: 10px;
+      overflow: hidden; cursor: pointer; background: #fff; transition: transform 0.15s, border-color 0.15s;
+    }
+    .sample-thumb:hover { transform: translateY(-2px); border-color: var(--primary); }
+    .sample-thumb img { width: 100%; height: 100%; object-fit: cover; display: block; }
+
+    /* Before/After Slider */
+    .ba-card { background: var(--surface); border-radius: var(--radius); border: 1px solid var(--border); box-shadow: var(--shadow); overflow: hidden; }
+    .ba-header, .ba-footer {
+      padding: 12px 18px; display: flex; justify-content: space-between; align-items: center;
+      font-size: 0.84rem; color: var(--muted); background: #fff;
+    }
+    .ba-tag { background: #ecfeff; color: #0e7490; padding: 3px 10px; border-radius: 999px; font-weight: 600; }
+    .ba-container {
+      position: relative; width: 100%; height: 360px; overflow: hidden;
+      user-select: none; cursor: ew-resize; background: #e2e8f0;
+    }
+    .ba-container.large { height: 480px; border-radius: 14px; border: 1px solid var(--border); }
+    .ba-img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; pointer-events: none; }
+    .ba-after-wrap { position: absolute; inset: 0; clip-path: inset(0 0 0 50%); }
+    .checkerboard-bg {
+      position: absolute; inset: 0; background-color: #ffffff;
+      background-image:
+        linear-gradient(45deg, #e2e8f0 25%, transparent 25%),
+        linear-gradient(-45deg, #e2e8f0 25%, transparent 25%),
+        linear-gradient(45deg, transparent 75%, #e2e8f0 75%),
+        linear-gradient(-45deg, transparent 75%, #e2e8f0 75%);
+      background-size: 20px 20px; background-position: 0 0, 0 10px, 10px -10px, -10px 0px;
+    }
+    .ba-divider {
+      position: absolute; top: 0; bottom: 0; left: 50%; width: 2px; background: #fff;
+      box-shadow: 0 0 8px rgba(0, 0, 0, 0.4); transform: translateX(-50%); pointer-events: none;
+    }
+    .ba-handle {
+      position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%);
+      width: 36px; height: 36px; border-radius: 50%; background: var(--primary); color: #fff;
+      display: grid; place-items: center; font-weight: 700; box-shadow: 0 4px 12px rgba(0,0,0,0.25);
+    }
+    .ba-label {
+      position: absolute; bottom: 12px; padding: 4px 10px; border-radius: 6px; font-size: 0.75rem;
+      font-weight: 600; background: rgba(15, 23, 42, 0.72); color: #fff; pointer-events: none;
+    }
+    .ba-label-left { left: 12px; }
+    .ba-label-right { right: 12px; }
+
+    /* Workspace */
+    .workspace-section { padding: 48px 0; background: #fff; border-top: 1px solid var(--border); border-bottom: 1px solid var(--border); }
+    .section-head { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 16px; margin-bottom: 24px; }
+    .badge-free {
+      background: #ecfdf5; color: #047857; font-size: 0.76rem; padding: 3px 10px;
+      border-radius: 999px; vertical-align: middle; margin-left: 8px;
+    }
+    .workspace-top-actions { display: flex; gap: 10px; }
+    .result-grid { display: grid; grid-template-columns: 1fr 330px; gap: 24px; align-items: start; }
+    .result-preview-panel { position: relative; }
+    .loading-overlay {
+      position: absolute; inset: 0; background: rgba(255, 255, 255, 0.9); backdrop-filter: blur(4px);
+      display: flex; flex-direction: column; align-items: center; justify-content: center;
+      border-radius: 14px; z-index: 10; font-weight: 600; text-align: center; padding: 20px;
+    }
+    .spinner {
+      width: 42px; height: 42px; border: 4px solid #e2e8f0; border-top-color: var(--primary);
+      border-radius: 50%; animation: spin 0.8s linear infinite; margin-bottom: 12px;
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    .result-sidebar { display: flex; flex-direction: column; gap: 16px; }
+    .panel-box { background: var(--bg); border: 1px solid var(--border); border-radius: 14px; padding: 18px; }
+    .panel-box h3 { margin: 0 0 10px; font-size: 1rem; }
+    .small-muted { font-size: 0.84rem; color: var(--muted); margin: 0 0 12px; }
+    .swatch-row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+    .swatch { width: 30px; height: 30px; border-radius: 8px; border: 2px solid var(--border); cursor: pointer; }
+    .swatch.active { border-color: var(--primary); box-shadow: 0 0 0 2px rgba(79,70,229,0.25); }
+    .swatch-transparent {
+      background-image:
+        linear-gradient(45deg, #cbd5e1 25%, transparent 25%),
+        linear-gradient(-45deg, #cbd5e1 25%, transparent 25%),
+        linear-gradient(45deg, transparent 75%, #cbd5e1 75%),
+        linear-gradient(-45deg, transparent 75%, #cbd5e1 75%);
+      background-size: 10px 10px; background-position: 0 0, 0 5px, 5px -5px, -5px 0px;
+    }
+    .format-pills { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 12px; }
+    .format-pill {
+      border: 1px solid var(--border); background: #fff; padding: 6px 10px;
+      border-radius: 8px; font-size: 0.8rem; font-weight: 600; cursor: pointer;
+    }
+    .format-pill.active { background: #eef2ff; border-color: var(--primary); color: var(--primary); }
+
+    /* Built-in Photo Editor */
+    .editor-section { padding: 40px 0; background: #0f172a; color: #f8fafc; }
+    .editor-shell { background: #1e293b; border: 1px solid #334155; border-radius: 16px; overflow: hidden; box-shadow: 0 20px 50px rgba(0,0,0,0.4); }
+    .editor-topbar {
+      display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap;
+      gap: 12px; padding: 12px 18px; background: #0f172a; border-bottom: 1px solid #334155;
+    }
+    .editor-history-btns, .editor-export-btns { display: flex; align-items: center; gap: 8px; }
+    .zoom-readout { font-size: 0.84rem; color: #94a3b8; min-width: 44px; text-align: center; }
+    .editor-body { display: grid; grid-template-columns: 78px 280px 1fr; min-height: 560px; }
+    .editor-tools-rail { background: #0f172a; border-right: 1px solid #334155; display: flex; flex-direction: column; padding: 10px 6px; gap: 6px; }
+    .rail-btn {
+      background: transparent; border: none; color: #94a3b8; padding: 12px 6px;
+      border-radius: 10px; font-size: 0.78rem; font-weight: 600; cursor: pointer; font-family: inherit;
+    }
+    .rail-btn.active, .rail-btn:hover { background: #1e293b; color: #fff; }
+    .rail-btn.active { border-left: 3px solid var(--accent); }
+    .editor-controls { padding: 18px; border-right: 1px solid #334155; overflow-y: auto; max-height: 600px; }
+    .editor-controls h4 { margin: 0 0 10px; font-size: 0.98rem; }
+    .editor-controls .small-muted { color: #94a3b8; }
+    .tool-pane { display: none; }
+    .tool-pane.active { display: block; }
+    .btn-group { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 14px; }
+    .slider-field { display: flex; flex-direction: column; gap: 6px; margin-bottom: 14px; font-size: 0.84rem; }
+    .slider-field input[type="range"] { width: 100%; accent-color: var(--accent); }
+    .bg-mode-grid, .ratio-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin-bottom: 14px; }
+    .bg-mode-grid .btn.active, .ratio-grid .btn.active { background: var(--primary); color: #fff; border-color: var(--primary); }
+    .color-row { display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; font-size: 0.85rem; }
+    .grad-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
+    .grad-swatch { height: 34px; border-radius: 8px; border: 2px solid #475569; cursor: pointer; }
+    .divider { height: 1px; background: #334155; margin: 14px 0; }
+    .input-field {
+      width: 100%; padding: 8px 10px; border-radius: 8px; border: 1px solid #475569;
+      background: #0f172a; color: #fff; margin-bottom: 12px; font-family: inherit;
+    }
+    .editor-canvas-wrap {
+      position: relative; display: grid; place-items: center; overflow: auto; padding: 20px;
+      background-color: #111827;
+      background-image:
+        linear-gradient(45deg, #1f2937 25%, transparent 25%),
+        linear-gradient(-45deg, #1f2937 25%, transparent 25%),
+        linear-gradient(45deg, transparent 75%, #1f2937 75%),
+        linear-gradient(-45deg, transparent 75%, #1f2937 75%);
+      background-size: 24px 24px; background-position: 0 0, 0 12px, 12px -12px, -12px 0;
+    }
+    #editor-canvas { max-width: 100%; max-height: 540px; box-shadow: 0 12px 35px rgba(0, 0, 0, 0.5); border-radius: 4px; }
+
+    /* Bulk & Use Cases */
+    .bulk-section, .use-cases-section { padding: 68px 0; }
+    .section-center { text-align: center; max-width: 680px; margin: 0 auto 36px; }
+    .section-center h2 { font-size: 2rem; margin: 0 0 10px; }
+    .section-center p { color: var(--muted); margin: 0; }
+    .bulk-card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 28px; box-shadow: var(--shadow); }
+    .bulk-dropzone { border: 2px dashed #cbd5e1; border-radius: 14px; padding: 34px; text-align: center; margin-bottom: 20px; }
+    .bulk-dropzone.dragover { border-color: var(--primary); background: #eef2ff; }
+    .bulk-settings {
+      display: flex; flex-wrap: wrap; gap: 16px; align-items: center; justify-content: space-between;
+      padding: 14px 18px; background: var(--bg); border-radius: 12px;
+    }
+    .bulk-queue { margin-top: 20px; display: grid; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); gap: 14px; }
+    .bulk-item { border: 1px solid var(--border); border-radius: 12px; padding: 10px; background: #fff; text-align: center; font-size: 0.82rem; }
+    .bulk-item img { width: 100%; height: 120px; object-fit: contain; border-radius: 8px; background: #f1f5f9; }
+    .bulk-item .name { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; margin-top: 6px; font-weight: 500; }
+
+    .use-cases-section { background: #fff; border-top: 1px solid var(--border); border-bottom: 1px solid var(--border); }
+    .tabs-bar { display: flex; justify-content: center; flex-wrap: wrap; gap: 10px; margin-bottom: 28px; }
+    .tab-btn { padding: 10px 20px; border-radius: 999px; border: 1px solid var(--border); background: var(--bg); font-weight: 600; cursor: pointer; font-family: inherit; }
+    .tab-btn.active { background: var(--primary); color: #fff; border-color: var(--primary); }
+    .uc-panel {
+      display: grid; grid-template-columns: 1fr 1fr; gap: 32px; align-items: center;
+      background: var(--bg); border: 1px solid var(--border); border-radius: var(--radius); padding: 32px;
+    }
+    .uc-list { padding-left: 20px; color: var(--muted); }
+    .uc-visual img { width: 100%; max-height: 290px; object-fit: contain; border-radius: 12px; }
+
+    .footer { background: #0f172a; color: #cbd5e1; padding: 28px 0; font-size: 0.9rem; }
+    .footer-inner { display: flex; justify-content: space-between; flex-wrap: wrap; gap: 12px; }
+
+    @media (max-width: 920px) {
+      .hero-grid, .result-grid, .uc-panel { grid-template-columns: 1fr; }
+      .editor-body { grid-template-columns: 1fr; }
+      .editor-tools-rail { flex-direction: row; overflow-x: auto; }
+      .nav-links, .free-badge { display: none; }
+    }
+  </style>
+</head>
+<body>
+  <header class="navbar">
+    <div class="container nav-inner">
+      <a href="#top" class="brand">
+        <span class="brand-icon">
+          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <rect x="3" y="3" width="18" height="18" rx="4" />
+            <circle cx="9" cy="9" r="2" />
+            <path d="M21 15l-5-5L5 21" />
+          </svg>
+        </span>
+        <span class="brand-text">BG <strong>remover</strong></span>
+      </a>
+      <nav class="nav-links">
+        <a href="#workspace">Remove Background</a>
+        <a href="#bulk-section">Bulk Remover</a>
+        <a href="#editor-anchor" id="nav-open-editor">Photo Editor</a>
+        <a href="#use-cases">Use Cases</a>
+      </nav>
+      <div class="nav-actions">
+        <span class="free-badge">100% Free &bull; Full HD &bull; No Credits</span>
+        <button class="btn btn-primary btn-sm" id="nav-upload-btn">Upload Image</button>
+      </div>
+    </div>
+  </header>
+
+  <section class="hero" id="top">
+    <div class="container hero-grid">
+      <div class="hero-copy">
+        <div class="pill"><span class="pill-dot"></span> All Pro Features Unlocked &mdash; Zero Paywalls</div>
+        <h1>Remove Image Backgrounds in Seconds &mdash; <span class="gradient-text">100% Free HD</span></h1>
+        <p class="hero-sub">
+          AI-powered background removal, unlimited bulk batch processing, and a full-featured photo editor. Works standalone in your browser or with your local AI server &mdash; completely free forever.
+        </p>
+
+        <div class="upload-card" id="hero-dropzone">
+          <input type="file" id="single-file-input" accept="image/png,image/jpeg,image/webp,image/bmp" hidden />
+          <div class="upload-icon-wrap">
+            <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+              <polyline points="17 8 12 3 7 8" />
+              <line x1="12" y1="3" x2="12" y2="15" />
+            </svg>
+          </div>
+          <button class="btn btn-primary btn-lg" id="choose-photo-btn">Choose a Photo</button>
+          <p class="upload-hint">or drag &amp; drop an image here, or paste with <kbd>Ctrl+V</kbd></p>
+          <div class="upload-options-row">
+            <label class="inline-select">
+              <span>AI Engine:</span>
+              <select id="ai-model-select">
+                <option value="u2net">General Purpose (Default)</option>
+                <option value="isnet-general-use">High Precision (Objects &amp; Hair)</option>
+                <option value="u2net_human_seg">Portrait &amp; Human</option>
+                <option value="isnet-anime">Anime &amp; Illustration</option>
+              </select>
+            </label>
+            <label class="inline-check">
+              <input type="checkbox" id="alpha-matting-check" />
+              <span>Fine Edge / Hair Matting</span>
+            </label>
+          </div>
+        </div>
+
+        <div class="samples-bar">
+          <span class="samples-label">No image? Try one:</span>
+          <div class="samples-list" id="samples-list"></div>
+        </div>
+      </div>
+
+      <div class="hero-visual">
+        <div class="ba-card">
+          <div class="ba-header">
+            <span>Interactive Preview</span>
+            <span class="ba-tag">Full HD Cutout</span>
+          </div>
+          <div class="ba-container" id="hero-ba-slider">
+            <img id="hero-ba-before-img" alt="Original" class="ba-img ba-before" />
+            <div class="ba-after-wrap" id="hero-ba-after-wrap">
+              <div class="checkerboard-bg"></div>
+              <img id="hero-ba-after-img" alt="Transparent Preview" class="ba-img ba-after" />
+            </div>
+            <div class="ba-divider" id="hero-ba-divider"><div class="ba-handle">&harr;</div></div>
+            <span class="ba-label ba-label-left">Original</span>
+            <span class="ba-label ba-label-right">Removed</span>
+          </div>
+          <div class="ba-footer"><span>Drag slider to compare &bull; Click any sample to run live AI</span></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Result Workspace -->
+  <section class="workspace-section hidden" id="workspace">
+    <div class="container">
+      <div class="section-head">
+        <div>
+          <h2>Your Cutout Result <span class="badge-free">Full Resolution Free</span></h2>
+          <p id="result-meta">Ready for HD download or customization in the built-in editor.</p>
+        </div>
+        <div class="workspace-top-actions">
+          <button class="btn btn-outline" id="new-image-btn">+ Upload Another</button>
+          <button class="btn btn-accent" id="open-in-editor-btn">Open in Photo Editor</button>
+        </div>
+      </div>
+
+      <div class="result-grid">
+        <div class="result-preview-panel">
+          <div class="ba-container large" id="result-ba-slider">
+            <img id="result-original-img" alt="Original" class="ba-img ba-before" />
+            <div class="ba-after-wrap" id="result-ba-after-wrap">
+              <div class="checkerboard-bg" id="result-bg-layer"></div>
+              <img id="result-cutout-img" alt="Background Removed" class="ba-img ba-after" />
+            </div>
+            <div class="ba-divider" id="result-ba-divider"><div class="ba-handle">&harr;</div></div>
+            <span class="ba-label ba-label-left">Before</span>
+            <span class="ba-label ba-label-right">After</span>
+          </div>
+          <div class="loading-overlay hidden" id="single-loading">
+            <div class="spinner"></div>
+            <p id="loading-status-text">AI is removing background at full resolution...</p>
+          </div>
+        </div>
+
+        <div class="result-sidebar">
+          <div class="panel-box">
+            <h3>Quick Background</h3>
+            <div class="swatch-row">
+              <button class="swatch swatch-transparent active" data-bg="transparent" title="Transparent"></button>
+              <button class="swatch" style="background:#ffffff" data-bg="#ffffff" title="Pure White"></button>
+              <button class="swatch" style="background:#0f172a" data-bg="#0f172a" title="Dark Slate"></button>
+              <button class="swatch" style="background:#3b82f6" data-bg="#3b82f6" title="Studio Blue"></button>
+              <button class="swatch" style="background:#10b981" data-bg="#10b981" title="Emerald"></button>
+              <button class="swatch" style="background:#f43f5e" data-bg="#f43f5e" title="Rose"></button>
+              <input type="color" id="quick-bg-picker" value="#6366f1" title="Custom Color" />
+            </div>
+          </div>
+
+          <div class="panel-box">
+            <h3>Free HD Download</h3>
+            <p class="small-muted">No watermark. No credit cost. Original resolution.</p>
+            <div class="format-pills">
+              <button class="format-pill active" data-fmt="png">PNG (Transparent)</button>
+              <button class="format-pill" data-fmt="jpeg">JPG</button>
+              <button class="format-pill" data-fmt="webp">WebP</button>
+            </div>
+            <button class="btn btn-primary btn-block" id="download-hd-btn">Download Full HD</button>
+          </div>
+
+          <div class="panel-box">
+            <h3>Need Fine Edits?</h3>
+            <p class="small-muted">Use Erase/Restore brushes, blur background, add shadows, crop, or add text.</p>
+            <button class="btn btn-outline btn-block" id="sidebar-editor-btn">Launch Photo Editor</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Built-in Photo Editor -->
+  <section class="editor-section hidden" id="editor-anchor">
+    <div class="container">
+      <div class="editor-shell">
+        <div class="editor-topbar">
+          <div class="editor-title"><strong>BG remover Studio</strong> <span class="badge-free">All Pro Tools Free</span></div>
+          <div class="editor-history-btns">
+            <button class="btn btn-sm btn-outline" id="ed-undo">Undo</button>
+            <button class="btn btn-sm btn-outline" id="ed-redo">Redo</button>
+            <span class="zoom-readout" id="ed-zoom-label">100%</span>
+            <button class="btn btn-sm btn-outline" id="ed-zoom-out">-</button>
+            <button class="btn btn-sm btn-outline" id="ed-zoom-in">+</button>
+            <button class="btn btn-sm btn-outline" id="ed-zoom-reset">Fit</button>
+          </div>
+          <div class="editor-export-btns">
+            <select id="ed-export-fmt" class="select-sm">
+              <option value="png">PNG (Transparent)</option>
+              <option value="jpeg">JPG (High Quality)</option>
+              <option value="webp">WebP</option>
+            </select>
+            <button class="btn btn-sm btn-primary" id="ed-download-btn">Download HD</button>
+            <button class="btn btn-sm btn-outline" id="ed-close-btn">Close</button>
+          </div>
+        </div>
+
+        <div class="editor-body">
+          <div class="editor-tools-rail">
+            <button class="rail-btn active" data-tab="brush">Brush</button>
+            <button class="rail-btn" data-tab="background">Background</button>
+            <button class="rail-btn" data-tab="adjust">Adjust</button>
+            <button class="rail-btn" data-tab="canvas">Canvas</button>
+            <button class="rail-btn" data-tab="text">Text</button>
+          </div>
+
+          <div class="editor-controls">
+            <div class="tool-pane active" id="pane-brush">
+              <h4>Erase &amp; Restore Brush</h4>
+              <p class="small-muted">Paint directly on the image to erase leftover background or restore parts of the original photo.</p>
+              <div class="btn-group">
+                <button class="btn btn-sm btn-primary" id="brush-erase-btn">Erase</button>
+                <button class="btn btn-sm btn-outline" id="brush-restore-btn">Restore</button>
+                <button class="btn btn-sm btn-outline" id="brush-off-btn">Pan / View</button>
+              </div>
+              <label class="slider-field">
+                <span>Brush Size: <strong id="brush-size-val">28px</strong></span>
+                <input type="range" id="brush-size" min="4" max="120" value="28" />
+              </label>
+              <button class="btn btn-sm btn-outline btn-block" id="ed-reset-mask">Reset Mask to AI Cutout</button>
+            </div>
+
+            <div class="tool-pane" id="pane-background">
+              <h4>Background Studio</h4>
+              <div class="bg-mode-grid">
+                <button class="btn btn-sm btn-outline active" data-bgmode="transparent">Transparent</button>
+                <button class="btn btn-sm btn-outline" data-bgmode="solid">Solid Color</button>
+                <button class="btn btn-sm btn-outline" data-bgmode="gradient">Gradient</button>
+                <button class="btn btn-sm btn-outline" data-bgmode="blur">Blur Original</button>
+              </div>
+              <div id="bg-solid-opts" class="sub-opts">
+                <label class="color-row"><span>Background Color</span><input type="color" id="ed-bg-color" value="#ffffff" /></label>
+                <div class="swatch-row">
+                  <button class="swatch" style="background:#ffffff" data-edcolor="#ffffff"></button>
+                  <button class="swatch" style="background:#f8fafc" data-edcolor="#f8fafc"></button>
+                  <button class="swatch" style="background:#0f172a" data-edcolor="#0f172a"></button>
+                  <button class="swatch" style="background:#ef4444" data-edcolor="#ef4444"></button>
+                  <button class="swatch" style="background:#3b82f6" data-edcolor="#3b82f6"></button>
+                  <button class="swatch" style="background:#10b981" data-edcolor="#10b981"></button>
+                </div>
+              </div>
+              <div id="bg-gradient-opts" class="sub-opts hidden">
+                <div class="grad-grid">
+                  <button class="grad-swatch" data-g1="#6366f1" data-g2="#06b6d4" style="background:linear-gradient(135deg,#6366f1,#06b6d4)"></button>
+                  <button class="grad-swatch" data-g1="#f43f5e" data-g2="#fb923c" style="background:linear-gradient(135deg,#f43f5e,#fb923c)"></button>
+                  <button class="grad-swatch" data-g1="#0f172a" data-g2="#334155" style="background:linear-gradient(135deg,#0f172a,#334155)"></button>
+                  <button class="grad-swatch" data-g1="#ec4899" data-g2="#8b5cf6" style="background:linear-gradient(135deg,#ec4899,#8b5cf6)"></button>
+                </div>
+              </div>
+              <div id="bg-blur-opts" class="sub-opts hidden">
+                <label class="slider-field">
+                  <span>Blur Strength: <strong id="ed-blur-val">14px</strong></span>
+                  <input type="range" id="ed-blur-radius" min="2" max="40" value="14" />
+                </label>
+              </div>
+              <div class="divider"></div>
+              <label class="btn btn-sm btn-outline btn-block" for="ed-bg-image-upload">Upload Custom Background Image</label>
+              <input type="file" id="ed-bg-image-upload" accept="image/*" hidden />
+            </div>
+
+            <div class="tool-pane" id="pane-adjust">
+              <h4>Subject &amp; Shadow</h4>
+              <label class="slider-field"><span>Brightness: <strong id="adj-bright-val">100%</strong></span><input type="range" id="adj-brightness" min="50" max="150" value="100" /></label>
+              <label class="slider-field"><span>Contrast: <strong id="adj-contrast-val">100%</strong></span><input type="range" id="adj-contrast" min="50" max="150" value="100" /></label>
+              <label class="slider-field"><span>Saturation: <strong id="adj-sat-val">100%</strong></span><input type="range" id="adj-saturation" min="0" max="200" value="100" /></label>
+              <div class="divider"></div>
+              <label class="inline-check"><input type="checkbox" id="adj-shadow-enable" /><span>Add Drop Shadow</span></label>
+              <label class="slider-field"><span>Shadow Blur: <strong id="adj-shadow-val">18px</strong></span><input type="range" id="adj-shadow-blur" min="0" max="60" value="18" /></label>
+              <div class="btn-group">
+                <button class="btn btn-sm btn-outline" id="adj-flip-h">Flip H</button>
+                <button class="btn btn-sm btn-outline" id="adj-rotate-90">Rotate 90&deg;</button>
+                <button class="btn btn-sm btn-outline" id="adj-reset-all">Reset</button>
+              </div>
+            </div>
+
+            <div class="tool-pane" id="pane-canvas">
+              <h4>Canvas Aspect Ratio</h4>
+              <div class="ratio-grid">
+                <button class="btn btn-sm btn-outline active" data-ratio="original">Original</button>
+                <button class="btn btn-sm btn-outline" data-ratio="1:1">1:1 Square</button>
+                <button class="btn btn-sm btn-outline" data-ratio="4:5">4:5 Portrait</button>
+                <button class="btn btn-sm btn-outline" data-ratio="9:16">9:16 Story</button>
+                <button class="btn btn-sm btn-outline" data-ratio="16:9">16:9 Banner</button>
+              </div>
+              <label class="slider-field"><span>Subject Scale: <strong id="adj-scale-val">100%</strong></span><input type="range" id="adj-scale" min="30" max="150" value="100" /></label>
+            </div>
+
+            <div class="tool-pane" id="pane-text">
+              <h4>Text &amp; Marketing Badges</h4>
+              <input type="text" id="ed-text-input" class="input-field" placeholder="e.g. 50% OFF" />
+              <div class="color-row"><span>Text Color</span><input type="color" id="ed-text-color" value="#0f172a" /></div>
+              <label class="slider-field"><span>Font Size: <strong id="ed-text-size-val">48px</strong></span><input type="range" id="ed-text-size" min="16" max="140" value="48" /></label>
+              <label class="slider-field"><span>Vertical Position: <strong id="ed-text-y-val">15%</strong></span><input type="range" id="ed-text-y" min="5" max="95" value="15" /></label>
+              <button class="btn btn-sm btn-primary btn-block" id="ed-apply-text">Update Text</button>
+              <button class="btn btn-sm btn-outline btn-block" id="ed-clear-text">Clear Text</button>
+            </div>
+          </div>
+
+          <div class="editor-canvas-wrap"><canvas id="editor-canvas"></canvas></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Bulk Background Remover -->
+  <section class="bulk-section" id="bulk-section">
+    <div class="container">
+      <div class="section-center">
+        <div class="pill">Unlimited Batch Processing &bull; Free ZIP Download</div>
+        <h2>Bulk Background Remover</h2>
+        <p>Process dozens of product photos, portraits, or assets at once. No account or paid plan needed.</p>
+      </div>
+      <div class="bulk-card">
+        <div class="bulk-dropzone" id="bulk-dropzone">
+          <input type="file" id="bulk-file-input" accept="image/png,image/jpeg,image/webp,image/bmp" multiple hidden />
+          <p><strong>Select multiple images</strong> or drag &amp; drop a batch here</p>
+          <button class="btn btn-primary" id="bulk-choose-btn">Choose Multiple Images</button>
+        </div>
+        <div class="bulk-settings">
+          <label class="inline-select"><span>Format:</span>
+            <select id="bulk-format"><option value="png">PNG (Transparent)</option><option value="jpeg">JPG</option><option value="webp">WebP</option></select>
+          </label>
+          <label class="inline-select"><span>Background:</span>
+            <select id="bulk-bg"><option value="transparent">Transparent</option><option value="#ffffff">Pure White (#FFFFFF)</option><option value="#000000">Pure Black (#000000)</option></select>
+          </label>
+          <button class="btn btn-accent" id="bulk-process-btn" disabled>Process All &amp; Download ZIP</button>
+        </div>
+        <div class="bulk-queue hidden" id="bulk-queue"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Use Cases -->
+  <section class="use-cases-section" id="use-cases">
+    <div class="container">
+      <div class="section-center">
+        <h2>Built for Every Workflow</h2>
+        <p>Whether you sell online, design graphics, or shoot portraits, BG remover delivers studio-grade cutouts for free.</p>
+      </div>
+      <div class="tabs-bar" id="usecase-tabs">
+        <button class="tab-btn active" data-uc="ecommerce">E-Commerce</button>
+        <button class="tab-btn" data-uc="portraits">Portraits &amp; IDs</button>
+        <button class="tab-btn" data-uc="cars">Cars &amp; Vehicles</button>
+        <button class="tab-btn" data-uc="design">Graphic Design</button>
+      </div>
+      <div class="uc-panel">
+        <div class="uc-text">
+          <h3 id="uc-title">Clean White &amp; Transparent Product Photos</h3>
+          <p id="uc-desc">Meet Amazon, Shopify, and eBay image guidelines in seconds. Add subtle drop shadows and batch-process entire catalogs as a free ZIP.</p>
+          <ul class="uc-list" id="uc-bullets">
+            <li>1:1 Square &amp; custom aspect ratio presets</li>
+            <li>Pure white (#FFFFFF) or transparent PNG export</li>
+            <li>Unlimited bulk processing for product catalogs</li>
+          </ul>
+        </div>
+        <div class="uc-visual"><img id="uc-img" alt="Use Case Preview" /></div>
+      </div>
+    </div>
+  </section>
+
+  <footer class="footer">
+    <div class="container footer-inner">
+      <div><strong>BG remover</strong> &mdash; 100% Free AI Background Remover &amp; Photo Editor.</div>
+      <div>Full HD Downloads &bull; Unlimited Bulk Processing &bull; Built-in Studio Editor &bull; Zero Paywalls</div>
+    </div>
+  </footer>
+
+  <script type="module">
+    // Generate self-contained sample PNGs via HTML5 Canvas so this single .html works offline with zero external assets
+    function makeSampleDataUrl(type) {
+      const c = document.createElement("canvas");
+      c.width = 600; c.height = 500;
+      const g = c.getContext("2d");
+      if (type === "product") {
+        const grad = g.createLinearGradient(0, 0, 0, 500);
+        grad.addColorStop(0, "#e0e7ff"); grad.addColorStop(1, "#c7d2fe");
+        g.fillStyle = grad; g.fillRect(0, 0, 600, 500);
+        g.fillStyle = "#cbd5e1"; g.fillRect(0, 360, 600, 140);
+        g.fillStyle = "#1e293b"; g.beginPath(); g.roundRect(180, 140, 240, 220, 36); g.fill();
+        g.fillStyle = "#334155"; g.beginPath(); g.roundRect(245, 110, 110, 36, 12); g.fill();
+        g.fillStyle = "#0f172a"; g.beginPath(); g.arc(300, 250, 72, 0, Math.PI * 2); g.fill();
+        g.strokeStyle = "#6366f1"; g.lineWidth = 8; g.stroke();
+        g.fillStyle = "#1e3a8a"; g.beginPath(); g.arc(300, 250, 42, 0, Math.PI * 2); g.fill();
+        g.fillStyle = "#bae6fd"; g.beginPath(); g.arc(288, 238, 14, 0, Math.PI * 2); g.fill();
+      } else if (type === "portrait") {
+        const grad = g.createLinearGradient(0, 0, 0, 500);
+        grad.addColorStop(0, "#fef3c7"); grad.addColorStop(1, "#fde68a");
+        g.fillStyle = grad; g.fillRect(0, 0, 600, 500);
+        g.fillStyle = "#fb923c"; g.beginPath(); g.arc(95, 105, 65, 0, Math.PI * 2); g.fill();
+        g.fillStyle = "#2563eb"; g.beginPath(); g.arc(300, 470, 160, Math.PI, 0); g.fill();
+        g.fillStyle = "#e0ac8b"; g.fillRect(272, 245, 56, 70);
+        g.fillStyle = "#292524"; g.beginPath(); g.arc(300, 180, 86, 0, Math.PI * 2); g.fill();
+        g.fillStyle = "#f1c29d"; g.beginPath(); g.ellipse(300, 195, 64, 72, 0, 0, Math.PI * 2); g.fill();
+        g.fillStyle = "#292524"; g.beginPath(); g.arc(300, 155, 70, Math.PI, 0); g.fill();
+      } else if (type === "pet") {
+        g.fillStyle = "#bae6fd"; g.fillRect(0, 0, 600, 320);
+        g.fillStyle = "#4ade80"; g.fillRect(0, 320, 600, 180);
+        g.fillStyle = "#ea580c";
+        g.beginPath(); g.moveTo(205, 180); g.lineTo(235, 95); g.lineTo(275, 155); g.fill();
+        g.beginPath(); g.moveTo(395, 180); g.lineTo(365, 95); g.lineTo(325, 155); g.fill();
+        g.fillStyle = "#f97316"; g.beginPath(); g.ellipse(300, 340, 85, 90, 0, 0, Math.PI * 2); g.fill();
+        g.beginPath(); g.ellipse(300, 212, 95, 78, 0, 0, Math.PI * 2); g.fill();
+        g.fillStyle = "#16a34a";
+        g.beginPath(); g.arc(263, 203, 13, 0, Math.PI * 2); g.fill();
+        g.beginPath(); g.arc(337, 203, 13, 0, Math.PI * 2); g.fill();
+      } else {
+        g.fillStyle = "#94a3b8"; g.fillRect(0, 0, 600, 310);
+        g.fillStyle = "#334155"; g.fillRect(0, 310, 600, 190);
+        g.fillStyle = "#0ea5e9"; g.beginPath(); g.moveTo(170, 240); g.lineTo(235, 165); g.lineTo(385, 165); g.lineTo(455, 240); g.fill();
+        g.fillStyle = "#0284c7"; g.beginPath(); g.roundRect(105, 235, 400, 90, 28); g.fill();
+        g.fillStyle = "#0f172a";
+        g.beginPath(); g.arc(195, 330, 40, 0, Math.PI * 2); g.fill();
+        g.beginPath(); g.arc(415, 330, 40, 0, Math.PI * 2); g.fill();
+      }
+      return c.toDataURL("image/png");
+    }
+
+    const SAMPLES = {
+      product: makeSampleDataUrl("product"),
+      portrait: makeSampleDataUrl("portrait"),
+      pet: makeSampleDataUrl("pet"),
+      car: makeSampleDataUrl("car"),
+    };
+
+    document.getElementById("hero-ba-before-img").src = SAMPLES.product;
+    document.getElementById("hero-ba-after-img").src = SAMPLES.product;
+    document.getElementById("uc-img").src = SAMPLES.product;
+
+    const samplesList = document.getElementById("samples-list");
+    Object.entries(SAMPLES).forEach(([name, url]) => {
+      const btn = document.createElement("button");
+      btn.className = "sample-thumb";
+      btn.title = name.toUpperCase();
+      btn.innerHTML = `<img src="${url}" alt="${name}" />`;
+      btn.addEventListener("click", async () => {
+        const res = await fetch(url);
+        const blob = await res.blob();
+        processSingleFile(new File([blob], `sample-${name}.png`, { type: "image/png" }));
+      });
+      samplesList.appendChild(btn);
+    });
+
+    // Hybrid AI Removal: uses local Flask server at http://127.0.0.1:5050 if running, else runs 100% in-browser AI via @imgly/background-removal!
+    let imglyModule = null;
+    async function removeBgHybrid(file, onProgress) {
+      // 1. Try local Python server first (fastest)
+      try {
+        const fd = new FormData();
+        fd.append("image", file);
+        fd.append("model", document.getElementById("ai-model-select").value);
+        fd.append("alpha_matting", document.getElementById("alpha-matting-check").checked ? "true" : "false");
+        fd.append("format", "png");
+        const ctrl = new AbortController();
+        const tid = setTimeout(() => ctrl.abort(), 3500);
+        const health = await fetch("http://127.0.0.1:5050/api/health", { signal: ctrl.signal });
+        clearTimeout(tid);
+        if (health.ok) {
+          if (onProgress) onProgress("Processing with local Python AI server...");
+          const res = await fetch("http://127.0.0.1:5050/api/remove-bg", { method: "POST", body: fd });
+          const data = await res.json();
+          if (data.success) {
+            const bRes = await fetch(data.image_data_url);
+            return await bRes.blob();
+          }
+        }
+      } catch (_) {}
+
+      // 2. Standalone Browser AI fallback (@imgly/background-removal)
+      if (!imglyModule) {
+        if (onProgress) onProgress("Loading in-browser AI engine (first time only)...");
+        imglyModule = await import("https://esm.sh/@imgly/background-removal@1.5.5");
+      }
+      if (onProgress) onProgress("AI is removing background in your browser...");
+      return await imglyModule.removeBackground(file, {
+        progress: (key, cur, total) => {
+          if (onProgress && total > 0) {
+            const pct = Math.round((cur / total) * 100);
+            onProgress(`AI Processing (${pct}%)...`);
+          }
+        },
+      });
+    }
+
+    // Editor Module
+    const BGEditor = (function () {
+      const section = document.getElementById("editor-anchor");
+      const canvas = document.getElementById("editor-canvas");
+      const ctx = canvas.getContext("2d");
+      let origImg = null, cutoutImg = null, maskCanvas = null, maskCtx = null, customBgImg = null;
+      let history = [], historyIdx = -1, isDrawing = false, lastPt = null;
+      const state = {
+        zoom: 1, brushMode: "erase", brushSize: 28, bgMode: "transparent",
+        bgColor: "#ffffff", grad1: "#6366f1", grad2: "#06b6d4", blurRadius: 14,
+        brightness: 100, contrast: 100, saturation: 100, shadowEnable: false, shadowBlur: 18,
+        flipH: false, rotateDeg: 0, scale: 1, ratio: "original",
+        text: "", textColor: "#0f172a", textSize: 48, textY: 15,
+      };
+
+      function open(originalSrc, cutoutSrc) {
+        section.classList.remove("hidden");
+        section.scrollIntoView({ behavior: "smooth", block: "start" });
+        origImg = new Image(); cutoutImg = new Image();
+        let loaded = 0;
+        const done = () => {
+          if (++loaded < 2) return;
+          maskCanvas = document.createElement("canvas");
+          maskCanvas.width = cutoutImg.naturalWidth || cutoutImg.width;
+          maskCanvas.height = cutoutImg.naturalHeight || cutoutImg.height;
+          maskCtx = maskCanvas.getContext("2d");
+          maskCtx.drawImage(cutoutImg, 0, 0);
+          history = []; historyIdx = -1; pushHistory(); render();
+        };
+        origImg.onload = done; cutoutImg.onload = done;
+        origImg.src = originalSrc; cutoutImg.src = cutoutSrc;
+      }
+
+      function pushHistory() {
+        if (!maskCanvas) return;
+        history = history.slice(0, historyIdx + 1);
+        history.push(maskCtx.getImageData(0, 0, maskCanvas.width, maskCanvas.height));
+        if (history.length > 25) history.shift();
+        historyIdx = history.length - 1;
+      }
+
+      function getTargetDimensions() {
+        if (!maskCanvas) return { w: 800, h: 600 };
+        const ow = maskCanvas.width, oh = maskCanvas.height, m = Math.max(ow, oh);
+        if (state.ratio === "1:1") return { w: m, h: m };
+        if (state.ratio === "4:5") return { w: Math.round(m * 0.8), h: m };
+        if (state.ratio === "9:16") return { w: Math.round(m * 0.5625), h: m };
+        if (state.ratio === "16:9") return { w: m, h: Math.round(m * 0.5625) };
+        return { w: ow, h: oh };
+      }
+
+      function drawCover(c, img, cw, ch) {
+        const ir = img.width / img.height, cr = cw / ch;
+        let sx = 0, sy = 0, sw = img.width, sh = img.height;
+        if (ir > cr) { sw = img.height * cr; sx = (img.width - sw) / 2; }
+        else { sh = img.width / cr; sy = (img.height - sh) / 2; }
+        c.drawImage(img, sx, sy, sw, sh, 0, 0, cw, ch);
+      }
+
+      function render() {
+        if (!maskCanvas) return;
+        const { w, h } = getTargetDimensions();
+        canvas.width = w; canvas.height = h;
+        ctx.clearRect(0, 0, w, h);
+
+        if (state.bgMode === "solid") { ctx.fillStyle = state.bgColor; ctx.fillRect(0, 0, w, h); }
+        else if (state.bgMode === "gradient") {
+          const g = ctx.createLinearGradient(0, 0, w, h);
+          g.addColorStop(0, state.grad1); g.addColorStop(1, state.grad2);
+          ctx.fillStyle = g; ctx.fillRect(0, 0, w, h);
+        } else if (state.bgMode === "blur" && origImg) {
+          ctx.save(); ctx.filter = `blur(${state.blurRadius}px)`; drawCover(ctx, origImg, w, h); ctx.restore();
+        } else if (state.bgMode === "image" && customBgImg) {
+          drawCover(ctx, customBgImg, w, h);
+        }
+
+        ctx.save();
+        ctx.translate(w / 2, h / 2);
+        ctx.rotate((state.rotateDeg * Math.PI) / 180);
+        ctx.scale(state.flipH ? -state.scale : state.scale, state.scale);
+        ctx.filter = `brightness(${state.brightness}%) contrast(${state.contrast}%) saturate(${state.saturation}%)`;
+        if (state.shadowEnable) {
+          ctx.shadowColor = "rgba(15,23,42,0.42)"; ctx.shadowBlur = state.shadowBlur;
+          ctx.shadowOffsetY = Math.round(state.shadowBlur * 0.45);
+        }
+        const fit = Math.min(w / maskCanvas.width, h / maskCanvas.height);
+        const dw = maskCanvas.width * fit, dh = maskCanvas.height * fit;
+        ctx.drawImage(maskCanvas, -dw / 2, -dh / 2, dw, dh);
+        ctx.restore();
+
+        if (state.text.trim()) {
+          ctx.save();
+          const px = Math.round((state.textSize / 600) * Math.max(w, h));
+          ctx.font = `800 ${px}px Inter, sans-serif`; ctx.fillStyle = state.textColor;
+          ctx.textAlign = "center"; ctx.textBaseline = "middle";
+          ctx.fillText(state.text, w / 2, (state.textY / 100) * h);
+          ctx.restore();
+        }
+        canvas.style.transform = `scale(${state.zoom})`;
+        document.getElementById("ed-zoom-label").textContent = `${Math.round(state.zoom * 100)}%`;
+      }
+
+      function coords(e) {
+        const r = canvas.getBoundingClientRect();
+        const cx = ((e.clientX - r.left) / r.width) * canvas.width;
+        const cy = ((e.clientY - r.top) / r.height) * canvas.height;
+        const fit = Math.min(canvas.width / maskCanvas.width, canvas.height / maskCanvas.height) * state.scale;
+        const dw = maskCanvas.width * fit, dh = maskCanvas.height * fit;
+        return { x: (cx - (canvas.width - dw) / 2) / fit, y: (cy - (canvas.height - dh) / 2) / fit, s: 1 / fit };
+      }
+
+      function paint(pt, prev) {
+        if (!maskCtx || state.brushMode === "off") return;
+        const rad = (state.brushSize / 2) * pt.s;
+        maskCtx.save();
+        if (state.brushMode === "erase") {
+          maskCtx.globalCompositeOperation = "destination-out";
+          maskCtx.fillStyle = "#000"; maskCtx.strokeStyle = "#000";
+          maskCtx.lineWidth = rad * 2; maskCtx.lineCap = "round";
+          maskCtx.beginPath();
+          if (prev) { maskCtx.moveTo(prev.x, prev.y); maskCtx.lineTo(pt.x, pt.y); maskCtx.stroke(); }
+          else { maskCtx.arc(pt.x, pt.y, rad, 0, Math.PI * 2); maskCtx.fill(); }
+        } else if (origImg) {
+          maskCtx.beginPath(); maskCtx.arc(pt.x, pt.y, rad, 0, Math.PI * 2); maskCtx.clip();
+          maskCtx.drawImage(origImg, 0, 0, maskCanvas.width, maskCanvas.height);
+        }
+        maskCtx.restore(); render();
+      }
+
+      canvas.addEventListener("pointerdown", (e) => { if (state.brushMode !== "off" && maskCanvas) { isDrawing = true; lastPt = coords(e); paint(lastPt, null); } });
+      canvas.addEventListener("pointermove", (e) => { if (isDrawing) { const p = coords(e); paint(p, lastPt); lastPt = p; } });
+      window.addEventListener("pointerup", () => { if (isDrawing) { isDrawing = false; lastPt = null; pushHistory(); } });
+
+      document.querySelectorAll(".rail-btn").forEach((b) => b.addEventListener("click", () => {
+        document.querySelectorAll(".rail-btn").forEach((x) => x.classList.remove("active"));
+        document.querySelectorAll(".tool-pane").forEach((x) => x.classList.remove("active"));
+        b.classList.add("active"); document.getElementById(`pane-${b.dataset.tab}`).classList.add("active");
+      }));
+
+      document.getElementById("ed-undo").addEventListener("click", () => { if (historyIdx > 0) { maskCtx.putImageData(history[--historyIdx], 0, 0); render(); } });
+      document.getElementById("ed-redo").addEventListener("click", () => { if (historyIdx < history.length - 1) { maskCtx.putImageData(history[++historyIdx], 0, 0); render(); } });
+      document.getElementById("ed-zoom-in").addEventListener("click", () => { state.zoom = Math.min(4, state.zoom + 0.25); render(); });
+      document.getElementById("ed-zoom-out").addEventListener("click", () => { state.zoom = Math.max(0.25, state.zoom - 0.25); render(); });
+      document.getElementById("ed-zoom-reset").addEventListener("click", () => { state.zoom = 1; render(); });
+      document.getElementById("ed-close-btn").addEventListener("click", () => section.classList.add("hidden"));
+
+      const setBrush = (m, id) => {
+        state.brushMode = m;
+        ["brush-erase-btn", "brush-restore-btn", "brush-off-btn"].forEach((x) => {
+          const el = document.getElementById(x);
+          el.classList.toggle("btn-primary", x === id); el.classList.toggle("btn-outline", x !== id);
+        });
+      };
+      document.getElementById("brush-erase-btn").addEventListener("click", () => setBrush("erase", "brush-erase-btn"));
+      document.getElementById("brush-restore-btn").addEventListener("click", () => setBrush("restore", "brush-restore-btn"));
+      document.getElementById("brush-off-btn").addEventListener("click", () => setBrush("off", "brush-off-btn"));
+      document.getElementById("brush-size").addEventListener("input", (e) => { state.brushSize = +e.target.value; document.getElementById("brush-size-val").textContent = `${state.brushSize}px`; });
+      document.getElementById("ed-reset-mask").addEventListener("click", () => { maskCtx.clearRect(0, 0, maskCanvas.width, maskCanvas.height); maskCtx.drawImage(cutoutImg, 0, 0); pushHistory(); render(); });
+
+      document.querySelectorAll("[data-bgmode]").forEach((b) => b.addEventListener("click", () => {
+        document.querySelectorAll("[data-bgmode]").forEach((x) => x.classList.remove("active"));
+        b.classList.add("active"); state.bgMode = b.dataset.bgmode;
+        document.getElementById("bg-solid-opts").classList.toggle("hidden", state.bgMode !== "solid");
+        document.getElementById("bg-gradient-opts").classList.toggle("hidden", state.bgMode !== "gradient");
+        document.getElementById("bg-blur-opts").classList.toggle("hidden", state.bgMode !== "blur");
+        render();
+      }));
+      document.getElementById("ed-bg-color").addEventListener("input", (e) => { state.bgMode = "solid"; state.bgColor = e.target.value; render(); });
+      document.querySelectorAll("[data-edcolor]").forEach((b) => b.addEventListener("click", () => { state.bgMode = "solid"; state.bgColor = b.dataset.edcolor; render(); }));
+      document.querySelectorAll(".grad-swatch").forEach((b) => b.addEventListener("click", () => { state.bgMode = "gradient"; state.grad1 = b.dataset.g1; state.grad2 = b.dataset.g2; render(); }));
+      document.getElementById("ed-blur-radius").addEventListener("input", (e) => { state.bgMode = "blur"; state.blurRadius = +e.target.value; document.getElementById("ed-blur-val").textContent = `${state.blurRadius}px`; render(); });
+      document.getElementById("ed-bg-image-upload").addEventListener("change", (e) => {
+        const f = e.target.files[0]; if (!f) return;
+        const r = new FileReader(); r.onload = () => { customBgImg = new Image(); customBgImg.onload = () => { state.bgMode = "image"; render(); }; customBgImg.src = r.result; }; r.readAsDataURL(f);
+      });
+
+      document.getElementById("adj-brightness").addEventListener("input", (e) => { state.brightness = +e.target.value; document.getElementById("adj-bright-val").textContent = `${state.brightness}%`; render(); });
+      document.getElementById("adj-contrast").addEventListener("input", (e) => { state.contrast = +e.target.value; document.getElementById("adj-contrast-val").textContent = `${state.contrast}%`; render(); });
+      document.getElementById("adj-saturation").addEventListener("input", (e) => { state.saturation = +e.target.value; document.getElementById("adj-sat-val").textContent = `${state.saturation}%`; render(); });
+      document.getElementById("adj-shadow-enable").addEventListener("change", (e) => { state.shadowEnable = e.target.checked; render(); });
+      document.getElementById("adj-shadow-blur").addEventListener("input", (e) => { state.shadowBlur = +e.target.value; document.getElementById("adj-shadow-val").textContent = `${state.shadowBlur}px`; render(); });
+      document.getElementById("adj-flip-h").addEventListener("click", () => { state.flipH = !state.flipH; render(); });
+      document.getElementById("adj-rotate-90").addEventListener("click", () => { state.rotateDeg = (state.rotateDeg + 90) % 360; render(); });
+      document.getElementById("adj-reset-all").addEventListener("click", () => { Object.assign(state, { brightness: 100, contrast: 100, saturation: 100, shadowEnable: false, flipH: false, rotateDeg: 0, scale: 1 }); render(); });
+
+      document.querySelectorAll("[data-ratio]").forEach((b) => b.addEventListener("click", () => {
+        document.querySelectorAll("[data-ratio]").forEach((x) => x.classList.remove("active"));
+        b.classList.add("active"); state.ratio = b.dataset.ratio; render();
+      }));
+      document.getElementById("adj-scale").addEventListener("input", (e) => { state.scale = +e.target.value / 100; document.getElementById("adj-scale-val").textContent = `${e.target.value}%`; render(); });
+
+      document.getElementById("ed-text-size").addEventListener("input", (e) => { state.textSize = +e.target.value; document.getElementById("ed-text-size-val").textContent = `${state.textSize}px`; render(); });
+      document.getElementById("ed-text-y").addEventListener("input", (e) => { state.textY = +e.target.value; document.getElementById("ed-text-y-val").textContent = `${state.textY}%`; render(); });
+      document.getElementById("ed-apply-text").addEventListener("click", () => { state.text = document.getElementById("ed-text-input").value; state.textColor = document.getElementById("ed-text-color").value; render(); });
+      document.getElementById("ed-clear-text").addEventListener("click", () => { state.text = ""; document.getElementById("ed-text-input").value = ""; render(); });
+
+      document.getElementById("ed-download-btn").addEventListener("click", () => {
+        const fmt = document.getElementById("ed-export-fmt").value;
+        let url = canvas.toDataURL(`image/${fmt}`, 0.95);
+        if (fmt === "jpeg" && state.bgMode === "transparent") {
+          const t = document.createElement("canvas"); t.width = canvas.width; t.height = canvas.height;
+          const tc = t.getContext("2d"); tc.fillStyle = "#fff"; tc.fillRect(0, 0, t.width, t.height); tc.drawImage(canvas, 0, 0);
+          url = t.toDataURL("image/jpeg", 0.95);
+        }
+        const a = document.createElement("a"); a.href = url; a.download = `bg-remover-studio.${fmt === "jpeg" ? "jpg" : fmt}`;
+        a.click();
+      });
+
+      return { open };
+    })();
+
+    // Main App Controller
+    let currentOrigUrl = "", currentCutoutUrl = "", currentCutoutBlob = null, selectedFmt = "png", selectedBg = "transparent";
+
+    function initSlider(cid, wid, did) {
+      const c = document.getElementById(cid), w = document.getElementById(wid), d = document.getElementById(did);
+      let drag = false;
+      const move = (x) => {
+        const r = c.getBoundingClientRect();
+        const p = Math.max(0, Math.min(100, ((x - r.left) / r.width) * 100));
+        w.style.clipPath = `inset(0 0 0 ${p}%)`; d.style.left = `${p}%`;
+      };
+      c.addEventListener("pointerdown", (e) => { drag = true; move(e.clientX); });
+      window.addEventListener("pointermove", (e) => { if (drag) move(e.clientX); });
+      window.addEventListener("pointerup", () => { drag = false; });
+    }
+    initSlider("hero-ba-slider", "hero-ba-after-wrap", "hero-ba-divider");
+    initSlider("result-ba-slider", "result-ba-after-wrap", "result-ba-divider");
+
+    async function processSingleFile(file) {
+      currentOrigUrl = URL.createObjectURL(file);
+      document.getElementById("result-original-img").src = currentOrigUrl;
+      document.getElementById("result-cutout-img").src = currentOrigUrl;
+      const ws = document.getElementById("workspace");
+      const loader = document.getElementById("single-loading");
+      const statusTxt = document.getElementById("loading-status-text");
+      ws.classList.remove("hidden"); loader.classList.remove("hidden");
+      ws.scrollIntoView({ behavior: "smooth", block: "start" });
+
+      try {
+        currentCutoutBlob = await removeBgHybrid(file, (msg) => { statusTxt.textContent = msg; });
+        currentCutoutUrl = URL.createObjectURL(currentCutoutBlob);
+        document.getElementById("result-cutout-img").src = currentCutoutUrl;
+        const img = new Image();
+        img.onload = () => {
+          document.getElementById("result-meta").textContent = `Original Full HD (${img.width} × ${img.height} px) — 100% Free Download`;
+        };
+        img.src = currentCutoutUrl;
+      } catch (err) {
+        alert("Background removal failed: " + err.message);
+      } finally {
+        loader.classList.add("hidden");
+      }
+    }
+
+    const fileInput = document.getElementById("single-file-input");
+    const dropzone = document.getElementById("hero-dropzone");
+    document.getElementById("choose-photo-btn").addEventListener("click", () => fileInput.click());
+    document.getElementById("nav-upload-btn").addEventListener("click", () => fileInput.click());
+    document.getElementById("new-image-btn").addEventListener("click", () => fileInput.click());
+    fileInput.addEventListener("change", (e) => { if (e.target.files[0]) processSingleFile(e.target.files[0]); });
+    dropzone.addEventListener("dragover", (e) => { e.preventDefault(); dropzone.classList.add("dragover"); });
+    dropzone.addEventListener("dragleave", () => dropzone.classList.remove("dragover"));
+    dropzone.addEventListener("drop", (e) => { e.preventDefault(); dropzone.classList.remove("dragover"); if (e.dataTransfer.files[0]) processSingleFile(e.dataTransfer.files[0]); });
+    window.addEventListener("paste", (e) => {
+      for (const item of (e.clipboardData?.items || [])) {
+        if (item.type.startsWith("image/")) { processSingleFile(item.getAsFile()); break; }
+      }
+    });
+
+    function setQuickBg(bg) {
+      selectedBg = bg;
+      const layer = document.getElementById("result-bg-layer");
+      if (bg === "transparent") { layer.className = "checkerboard-bg"; layer.style.background = ""; }
+      else { layer.className = ""; layer.style.position = "absolute"; layer.style.inset = "0"; layer.style.background = bg; }
+    }
+    document.querySelectorAll(".result-sidebar .swatch").forEach((s) => s.addEventListener("click", () => {
+      document.querySelectorAll(".result-sidebar .swatch").forEach((x) => x.classList.remove("active"));
+      s.classList.add("active"); setQuickBg(s.dataset.bg);
+    }));
+    document.getElementById("quick-bg-picker").addEventListener("input", (e) => setQuickBg(e.target.value));
+    document.querySelectorAll(".format-pill").forEach((p) => p.addEventListener("click", () => {
+      document.querySelectorAll(".format-pill").forEach((x) => x.classList.remove("active"));
+      p.classList.add("active"); selectedFmt = p.dataset.fmt;
+    }));
+
+    document.getElementById("download-hd-btn").addEventListener("click", () => {
+      if (!currentCutoutUrl) return;
+      const img = new Image();
+      img.onload = () => {
+        const c = document.createElement("canvas"); c.width = img.width; c.height = img.height;
+        const g = c.getContext("2d");
+        if (selectedBg !== "transparent") { g.fillStyle = selectedBg; g.fillRect(0, 0, c.width, c.height); }
+        else if (selectedFmt === "jpeg") { g.fillStyle = "#ffffff"; g.fillRect(0, 0, c.width, c.height); }
+        g.drawImage(img, 0, 0);
+        const a = document.createElement("a");
+        a.href = c.toDataURL(`image/${selectedFmt}`, 0.95);
+        a.download = `bg-remover-hd.${selectedFmt === "jpeg" ? "jpg" : selectedFmt}`;
+        a.click();
+      };
+      img.src = currentCutoutUrl;
+    });
+
+    const openEd = () => {
+      if (!currentCutoutUrl) { document.querySelector(".sample-thumb").click(); return; }
+      BGEditor.open(currentOrigUrl, currentCutoutUrl);
+    };
+    document.getElementById("open-in-editor-btn").addEventListener("click", openEd);
+    document.getElementById("sidebar-editor-btn").addEventListener("click", openEd);
+    document.getElementById("nav-open-editor").addEventListener("click", (e) => { if (!currentCutoutUrl) { e.preventDefault(); openEd(); } else openEd(); });
+
+    // Bulk Processor
+    let bulkFiles = [];
+    const bulkInput = document.getElementById("bulk-file-input"), bulkDrop = document.getElementById("bulk-dropzone");
+    const bulkBtn = document.getElementById("bulk-process-btn"), bulkQueue = document.getElementById("bulk-queue");
+    function setBulkFiles(list) {
+      bulkFiles = Array.from(list).filter((f) => f.type.startsWith("image/"));
+      bulkQueue.innerHTML = "";
+      bulkQueue.classList.toggle("hidden", !bulkFiles.length);
+      bulkBtn.disabled = !bulkFiles.length;
+      bulkBtn.textContent = bulkFiles.length ? `Process ${bulkFiles.length} Images & Download ZIP` : "Process All & Download ZIP";
+      bulkFiles.forEach((f) => {
+        const d = document.createElement("div"); d.className = "bulk-item";
+        d.innerHTML = `<img src="${URL.createObjectURL(f)}" /><div class="name">${f.name}</div>`;
+        bulkQueue.appendChild(d);
+      });
+    }
+    document.getElementById("bulk-choose-btn").addEventListener("click", () => bulkInput.click());
+    bulkInput.addEventListener("change", (e) => setBulkFiles(e.target.files));
+    bulkDrop.addEventListener("dragover", (e) => { e.preventDefault(); bulkDrop.classList.add("dragover"); });
+    bulkDrop.addEventListener("dragleave", () => bulkDrop.classList.remove("dragover"));
+    bulkDrop.addEventListener("drop", (e) => { e.preventDefault(); bulkDrop.classList.remove("dragover"); setBulkFiles(e.dataTransfer.files); });
+
+    bulkBtn.addEventListener("click", async () => {
+      if (!bulkFiles.length) return;
+      bulkBtn.disabled = true;
+      const fmt = document.getElementById("bulk-format").value;
+      const bg = document.getElementById("bulk-bg").value;
+      const zip = new JSZip();
+
+      for (let i = 0; i < bulkFiles.length; i++) {
+        bulkBtn.textContent = `Processing ${i + 1} / ${bulkFiles.length}...`;
+        const blob = await removeBgHybrid(bulkFiles[i]);
+        const url = URL.createObjectURL(blob);
+        const outBlob = await new Promise((resolve) => {
+          const img = new Image();
+          img.onload = () => {
+            const c = document.createElement("canvas"); c.width = img.width; c.height = img.height;
+            const g = c.getContext("2d");
+            if (bg !== "transparent") { g.fillStyle = bg; g.fillRect(0, 0, c.width, c.height); }
+            else if (fmt === "jpeg") { g.fillStyle = "#fff"; g.fillRect(0, 0, c.width, c.height); }
+            g.drawImage(img, 0, 0);
+            c.toBlob(resolve, `image/${fmt}`, 0.95);
+          };
+          img.src = url;
+        });
+        const stem = bulkFiles[i].name.replace(/\.[^.]+$/, "");
+        zip.file(`${stem}-bg-removed.${fmt === "jpeg" ? "jpg" : fmt}`, outBlob);
+      }
+
+      const zipBlob = await zip.generateAsync({ type: "blob" });
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(zipBlob);
+      a.download = "bg-remover-bulk-hd.zip";
+      a.click();
+      bulkBtn.disabled = false;
+      bulkBtn.textContent = `Process ${bulkFiles.length} Images & Download ZIP`;
+    });
+
+    // Use Cases
+    const useCases = {
+      ecommerce: { title: "Clean White & Transparent Product Photos", desc: "Meet Amazon, Shopify, and eBay image guidelines in seconds.", bullets: ["1:1 Square & custom aspect ratio presets", "Pure white (#FFFFFF) or transparent PNG export", "Unlimited bulk processing for product catalogs"], img: SAMPLES.product },
+      portraits: { title: "Studio-Grade Portraits & Hair Precision", desc: "Swap studio backdrops or blur the original background with DSLR depth.", bullets: ["Fine Edge Matting", "DSLR-style background blur slider", "4:5 & ID photo ready exports"], img: SAMPLES.portrait },
+      cars: { title: "Dealership & Vehicle Listing Cutouts", desc: "Isolate cars and fleet vehicles from cluttered lots automatically.", bullets: ["Crisp wheel & windshield edge detection", "Custom showroom background image upload", "Batch process entire inventory folders"], img: SAMPLES.car },
+      design: { title: "Marketing Banners & Graphic Design", desc: "Add drop shadows, adjust lighting, and overlay bold marketing text.", bullets: ["Erase & Restore brush with Undo/Redo", "Gradient & custom color studio backdrops", "Full-resolution PNG, JPG, and WebP export"], img: SAMPLES.pet },
+    };
+    document.querySelectorAll("#usecase-tabs .tab-btn").forEach((b) => b.addEventListener("click", () => {
+      document.querySelectorAll("#usecase-tabs .tab-btn").forEach((x) => x.classList.remove("active"));
+      b.classList.add("active");
+      const u = useCases[b.dataset.uc];
+      document.getElementById("uc-title").textContent = u.title;
+      document.getElementById("uc-desc").textContent = u.desc;
+      document.getElementById("uc-img").src = u.img;
+      document.getElementById("uc-bullets").innerHTML = u.bullets.map((x) => `<li>${x}</li>`).join("");
+    }));
+  </script>
+</body>
+</html>
